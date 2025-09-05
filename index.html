@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traumatérkép</title>
+<style>
+/* Dark theme és alap stílus */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #121212;
+    color: #e0e0e0;
+    margin: 0;
+    padding: 0;
+}
+
+header {
+    text-align: center;
+    padding: 2rem;
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1rem;
+    max-width: 800px;
+    margin: auto;
+}
+
+.section {
+    background-color: #1e1e1e;
+    padding: 1rem;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+}
+
+label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-weight: 600;
+}
+
+input[type="text"], textarea {
+    width: 100%;
+    padding: 0.6rem;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background-color: #2a2a2a;
+    color: #e0e0e0;
+}
+
+textarea {
+    resize: vertical;
+}
+
+button {
+    background-color: #6200ea;
+    color: white;
+    border: none;
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: 0.3s;
+    margin-top: 0.5rem;
+}
+
+button:hover {
+    background-color: #3700b3;
+}
+
+#traumaContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+#traumaContainer textarea {
+    cursor: grab;
+}
+
+#result {
+    white-space: pre-wrap;
+    background-color: #222;
+    padding: 1rem;
+    border-radius: 12px;
+    font-family: monospace;
+}
+
+@media (max-width: 600px) {
+    header {
+        font-size: 1.5rem;
+        padding: 1rem;
+    }
+}
+</style>
+</head>
+<body>
+
+<header id="title">Traumatérkép</header>
+
+<main>
+  <div class="section">
+    <label for="name">Ügyfél neve:</label>
+    <input type="text" id="name" placeholder="Írd be a neved..." oninput="updateTitle()">
+  </div>
+
+  <div class="section">
+    <label for="age">Életkor:</label>
+    <input type="text" id="age" placeholder="Például: 30">
+    <small>Az életkor segít a traumák életkori kontextusának értelmezésében.</small>
+  </div>
+
+  <div class="section">
+    <label>Traumapontok:</label>
+    <div id="traumaContainer">
+        <textarea placeholder="Traumapont 1..."></textarea>
+        <textarea placeholder="Traumapont 2..."></textarea>
+        <textarea placeholder="Traumapont 3..."></textarea>
+    </div>
+    <button onclick="addTraumaPoint()">+ Új traumapont</button>
+    <small>Maximum 20 traumapont adható meg. A sorrendet húzással változtathatod.</small>
+  </div>
+
+  <div class="section">
+    <button onclick="analyzeTrauma()">Diagnózis készítése</button>
+  </div>
+
+  <div class="section">
+    <h3>Eredmény:</h3>
+    <div id="result">Itt jelenik meg a traumatérkép elemzés.</div>
+    <button onclick="downloadTraumatérkép()">Mentés Traumatérképként</button>
+  </div>
+</main>
+
+<script>
+// Aktuális dátum formázása YYYY-MM-DD
+function getCurrentDate() {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${year}-${month}-${day}`;
+}
+
+// Cím frissítése név + dátum alapján
+function updateTitle() {
+    const name = document.getElementById('name').value.trim();
+    const date = getCurrentDate();
+    document.getElementById('title').textContent = name ? `Traumatérkép – ${name} (${date})` : 'Traumatérkép';
+}
+
+// Traumapont hozzáadása maximum 20-ig
+function addTraumaPoint() {
+    const container = document.getElementById('traumaContainer');
+    const currentCount = container.querySelectorAll('textarea').length;
+    if(currentCount >= 20) {
+        alert('Maximum 20 traumapont adható meg.');
+        return;
+    }
+    const newTextarea = document.createElement('textarea');
+    newTextarea.placeholder = `Traumapont ${currentCount + 1}...`;
+    container.appendChild(newTextarea);
+    enableDragAndDrop();
+}
+
+// Galló-szerű diagnózis
+function analyzeTrauma() {
+    const name = document.getElementById('name').value.trim() || 'Név_nélkül';
+    const age = document.getElementById('age').value.trim() || 'ismeretlen';
+    const date = getCurrentDate();
+    const traumaPoints = Array.from(document.getElementById('traumaContainer').querySelectorAll('textarea'))
+                              .map(t => t.value.trim())
+                              .filter(t => t.length > 0);
+
+    let diagnosis = '';
+    let cyclicPattern = '';
+    let recommendations = '';
+
+    const traumaCount = traumaPoints.length;
+
+    if (traumaCount === 0) {
+        diagnosis = 'Nincs megadott traumapont.';
+        cyclicPattern = 'Nincs felismerhető minta.';
+        recommendations = 'Adj meg traumapontokat a diagnózis érdekében.';
+    } else {
+        diagnosis = `Az ügyfél ${traumaCount} traumapontot adott meg.`;
+        if (traumaCount >= 2 && traumaPoints[0] === traumaPoints[1]) {
+            cyclicPattern = 'A traumák ismétlődő mintázatot mutatnak.';
+        } else {
+            cyclicPattern = 'Nem található ismétlődő minta.';
+        }
+
+        recommendations = 'Javaslatok a minták felülírására:\n';
+        recommendations += '- Tudatosítás és naplózás minden traumáról\n';
+        recommendations += '- Rövid meditáció és légzőgyakorlatok rendszeresen\n';
+        recommendations += '- Apró, tudatos változtatások a mindennapokban\n';
+        recommendations += '- Ha szükséges, szakember bevonása';
+    }
+
+    const resultText = `
+Traumatérkép – ${name} (${date})
+
+Életkor: ${age}
+
+Traumapontok:
+${traumaPoints.map((t,i)=> `${i+1}. ${t}`).join('\n')}
+
+Diagnózis:
+${diagnosis}
+
+Ciklikus minta:
+${cyclicPattern}
+
+Javaslatok:
+${recommendations}
+    `;
+
+    document.getElementById('result').textContent = resultText;
+}
+
+// Mentés névreszóló fájlként, dátummal
+function downloadTraumatérkép() {
+    const name = document.getElementById('name').value.trim() || 'Név_nélkül';
+    const date = getCurrentDate();
+    const resultText = document.getElementById('result').textContent;
+
+    const blob = new Blob([resultText], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.download = `Traumatérkép_${name.replace(/\s+/g,'_')}_${date}.txt`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+}
+
+// Drag & Drop sorrend módosítás
+function enableDragAndDrop() {
+    const container = document.getElementById('traumaContainer');
+    let dragSrcEl = null;
+
+    Array.from(container.children).forEach(item => {
+        item.draggable = true;
+
+        item.ondragstart = function(e) {
+            dragSrcEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.outerHTML);
+            this.style.opacity = '0.5';
+        };
+
+        item.ondragend = function(e) {
+            this.style.opacity = '1';
+        };
+
+        item.ondragover = function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        };
+
+        item.ondrop = function(e) {
+            e.stopPropagation();
+            if (dragSrcEl !== this) {
+                const temp = this.outerHTML;
+                this.outerHTML = e.dataTransfer.getData('text/html');
+                dragSrcEl.outerHTML = temp;
+                enableDragAndDrop(); // újraaktiválás
+            }
+            return false;
+        };
+    });
+}
+
+// Inicializálás drag & drop-ra
+enableDragAndDrop();
+</script>
+
+</body>
+</html>
